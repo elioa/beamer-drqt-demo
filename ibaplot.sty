@@ -1,0 +1,170 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{ibaplot}[2026/06/23 IBAcademy Plot framework -- pdfLaTeX-portable extract]
+
+% Real IBAcademy plotting framework (Plot environment + semantic tikz styles),
+% lifted from IBAcademy.sty / eco_set.tex and made engine-agnostic: the OpenType
+% fonts and xelatex chrome are dropped, the TikZ machinery is kept verbatim.
+
+\RequirePackage{tikz}
+\RequirePackage{fp}
+\RequirePackage{etoolbox}
+\RequirePackage{xstring}
+\RequirePackage{keyval}
+\usetikzlibrary{arrows.meta,backgrounds,intersections,calc,decorations.markings}
+
+% font lengths the label styles scale from (xelatex pegged these to the class
+% body size; here they are plain lengths)
+\newlength{\IBAfontsize}\setlength{\IBAfontsize}{10pt}
+\newlength{\IBAblsize}\setlength{\IBAblsize}{12pt}
+
+% palette
+\definecolor{IBACOL01}{HTML}{eb3b79}
+\definecolor{IBACOL02}{HTML}{9a529f}
+\definecolor{IBACOL03}{HTML}{775ba6}
+\definecolor{IBACOL04}{HTML}{5a68b0}
+\definecolor{IBACOL05}{HTML}{55a0d8}
+\definecolor{IBACOL06}{HTML}{34b0e5}
+\definecolor{IBACOL07}{HTML}{34c1d7}
+\definecolor{IBACOL08}{HTML}{26a69b}
+\definecolor{IBACOL09}{HTML}{65bc6a}
+\definecolor{IBACOL10}{HTML}{9acb62}
+\definecolor{IBACOL14}{HTML}{faa725}
+\definecolor{IBACOL15}{HTML}{f26f47}
+\definecolor{IBACOL16}{HTML}{cf3538}
+\definecolor{IBACOL18}{HTML}{4d4d4d}
+\definecolor{IBACOL19}{HTML}{6c828d}
+\colorlet{IBACOLdef}{IBACOL16}
+
+% ------------------------------------------------------------------ tikz styles
+% Semantic figure styles: tag a line/label by what it IS (axislabel, function,
+% dimension, ...), never by an inline font or width.
+\tikzset{
+    label/.style    ={font=\fontsize{0.8\IBAfontsize}{0.8\IBAblsize}\selectfont},
+    sublabel/.style ={font=\fontsize{0.6\IBAfontsize}{0.6\IBAblsize}\selectfont},
+    axislabel/.style={font=\fontsize{0.7\IBAfontsize}{0.7\IBAblsize}\selectfont},
+    Sstrut/.style   ={execute at begin node={\strut}},
+    Estrut/.style   ={execute at end node={\strut}},
+    direction/.style={>={Stealth[]},line width=\arrayrulewidth},
+    vector/.style   ={>={Triangle[]},line width=\arrayrulewidth},
+    dimension/.style={>={Straight Barb[]},line width=\arrayrulewidth},
+    xyaxis/.style   ={->,line width=\arrayrulewidth},
+    function/.style ={line width=2\arrayrulewidth},
+    F1/.style={function,draw=IBACOLdef},
+    F2/.style={function,draw=IBACOL02},
+    Fs/.style={shorten <=-5pt},
+    Fe/.style={shorten >=-5pt},
+    Fb/.style={Fs,Fe},
+    asymptote/.style={line width=1.2\arrayrulewidth,dashed},
+    geometry/.style ={line width=\arrayrulewidth,line join=round,line cap=round},
+    ticks/.style    ={line width=\arrayrulewidth},
+    ticklabelfont/.style={font=\fontsize{0.6\IBAfontsize}{0.6\IBAblsize}\selectfont\strut,inner sep=0pt},
+    ticklabel/.style ={at end,ticklabelfont},
+    xticklabel/.style={ticklabel,below,yshift=-\xytickspad},
+    yticklabel/.style={ticklabel,left,xshift=-\xytickspad},
+}
+
+% eco curve roles (demand cool, supply warm; lighter tint = shifted / nth level)
+\tikzset{
+    FAD/.style ={function,draw=IBACOL05},      % aggregate demand
+    FAS/.style ={function,draw=IBACOL15},      % aggregate supply (Keynesian)
+    FADb/.style={function,draw=IBACOL05!60},   % aggregate demand, 2nd
+    FADc/.style={function,draw=IBACOL05!35},   % aggregate demand, 3rd
+}
+
+% econ upright-math wrapper
+\newcommand{\Econ}[1]{\mathrm{#1}}
+\newcommand{\EconAD}{\Econ{AD}}
+\newcommand{\EconAS}{\Econ{AS}}
+
+% ------------------------------------------------------------------ Plot engine
+\newlength{\IBAplotsq}
+\AtBeginDocument{\setlength{\IBAplotsq}{\dimexpr 0.8\textwidth/3\relax}}
+\makeatletter
+    \newlength{\PlotWidth} \define@key{Plot}{width}{\setlength{\PlotWidth}{#1}}
+    \newlength{\PlotHeight}\define@key{Plot}{height}{\setlength{\PlotHeight}{#1}}
+    \define@key{Plot}{x_start}{\csxdef{PLOTxstart}{#1}}
+    \define@key{Plot}{x_end}{\csxdef{PLOTxend}{#1}}
+    \define@key{Plot}{y_start}{\csxdef{PLOTystart}{#1}}
+    \define@key{Plot}{y_end}{\csxdef{PLOTyend}{#1}}
+    \define@key{Plot}{x_label}{\csgdef{PLOTxlabel}{#1}}
+    \define@key{Plot}{y_label}{\csgdef{PLOTylabel}{#1}}
+    \define@key{Plot}{x_name}{\csgdef{PLOTxname}{#1}}
+    \define@key{Plot}{y_name}{\csgdef{PLOTyname}{#1}}
+    \define@key{Plot}{x_endlabel}{\csgdef{PLOTxendlabel}{#1}}
+    \define@key{Plot}{y_endlabel}{\csgdef{PLOTyendlabel}{#1}}
+\makeatother
+
+\NewDocumentEnvironment{Plot}{ m +b }{%
+    \csgdef{PLOTxlabel}{}\csgdef{PLOTylabel}{}%
+    \csgdef{PLOTxname}{}\csgdef{PLOTyname}{}%
+    \csgdef{PLOTxendlabel}{}\csgdef{PLOTyendlabel}{}%
+    \setlength{\PLOTxendlabelshift}{2pt}%
+    \setlength{\PLOTyendlabelshift}{3pt}%
+    \setlength{\PlotWidth}{0.8\linewidth}%
+    \setlength{\PlotHeight}{0pt}%
+    \setkeys{Plot}{#1}%
+    \FPeval\result{trunc(\PLOTxstart:4)}\csxdef{Plotxstart}{\result}%
+    \FPeval\result{trunc(\PLOTxend:4)}\csxdef{Plotxend}{\result}%
+    \FPeval\result{trunc(\PLOTystart:4)}\csxdef{Plotystart}{\result}%
+    \FPeval\result{trunc(\PLOTyend:4)}\csxdef{Plotyend}{\result}%
+    \FPeval\PlotW{abs((\Plotxend)-(\Plotxstart))}\xdef\PLOTwv{\PlotW}%
+    \FPeval\PlotH{abs((\Plotyend)-(\Plotystart))}\xdef\PLOTvh{\PlotH}%
+    \ifdimequal{\PlotHeight}{0pt}{%
+        \FPeval\PlotHrat{(\PLOTvh)/(\PLOTwv)}%
+        \setlength{\PlotHeight}{\PlotHrat\PlotWidth}%
+    }{}%
+    \begin{tikzpicture}[x=\PlotWidth/\PLOTwv,y=\PlotHeight/\PLOTvh]
+        \coordinate (OXY) at (0,0);
+        \coordinate (Xs) at ({\PLOTxstart},0);
+        \coordinate (Xe) at ({\PLOTxend},0);
+        \coordinate (Ys) at (0,{\PLOTystart});
+        \coordinate (Ye) at (0,{\PLOTyend});
+        #2
+    \end{tikzpicture}%
+}{}
+
+\newlength{\PLOTxlabelshift}\newlength{\PLOTylabelshift}
+\newlength{\PLOTxendlabelshift}\newlength{\PLOTyendlabelshift}
+
+\newcommand{\printxyaxis}{%
+    \ifboolexpr{ test {\ifdimequal{\Plotxstart pt}{0pt}} and test {\ifdimequal{\Plotystart pt}{0pt}} }{%
+        \draw[xyaxis,<->] (Ye)|-(Xe);
+    }{%
+        \draw[xyaxis] (Xs)--(Xe);
+        \draw[xyaxis] (Ys)--(Ye);
+    }%
+    \path (Xs)--(Xe) coordinate[midway](Xm);
+    \path (Ys)--(Ye) coordinate[midway](Ym);
+    \ifcsstring{PLOTxname}{}{}{\node[axislabel,below left,inner sep=0pt] at ([yshift=-\PLOTxendlabelshift]Xe) {\strut\PLOTxname};}%
+    \ifcsstring{PLOTyendlabel}{}{}{\node[axislabel,above left,rotate=90,inner sep=0pt] at ([xshift=-\PLOTyendlabelshift]Ye) {\PLOTyendlabel};}%
+}
+
+% chart-area clipped scope; Curves* additionally draws on the background layer
+\NewDocumentEnvironment{Curves}{ O{0} +b }{%
+    \begin{scope}
+        \ifstrequal{#1}{0}{\clip (Xs|-Ys) rectangle (Xe|-Ye);}{}%
+        #2
+    \end{scope}%
+}{}
+\NewDocumentEnvironment{Curves*}{ O{0} +b }{%
+    \begin{scope}[on background layer]\begin{Curves}[#1]#2\end{Curves}\end{scope}%
+}{}
+
+\newcommand{\hboundingbox}[2][0]{%
+    \draw[opacity=#1,line width=0pt] (#2)--++(180:0.5\linewidth) coordinate[at end](BBl);
+    \draw[opacity=#1,line width=0pt] (#2)--++(0:0.5\linewidth)   coordinate[at end](BBr);
+}
+
+\newlength{\xyticks}\setlength{\xyticks}{5pt}
+\newlength{\xytickspad}\setlength{\xytickspad}{1pt}
+\newcommand{\xtickAt}[1]{\foreach \c/\lab in {#1} {\draw[ticks] (\c|-OXY)--++(270:\xyticks) node[xticklabel] {\lab};}}
+\newcommand{\ytickAt}[1]{\foreach \c/\lab in {#1} {\draw[ticks] (\c-|OXY)--++(180:\xyticks) node[yticklabel] {\lab};}}
+
+\newlength{\IBApointR}\setlength{\IBApointR}{4\arrayrulewidth}
+\newcommand{\Point}[2]{\fill[#1] (#2) circle[radius=\IBApointR];}
+% dashed projection from an axis to a named point (never the reverse)
+\NewDocumentCommand{\DashFrom}{ s m m }{%
+    \IfSubStr{#2}{x}{\draw[dashed] (#3|-OXY) -- (#3);}{}%
+    \IfSubStr{#2}{y}{\draw[dashed] (#3-|OXY) -- (#3);}{}%
+    \IfBooleanT{#1}{\Point{black}{#3}}%
+}

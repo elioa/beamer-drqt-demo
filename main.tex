@@ -1,0 +1,151 @@
+% DRQT-style demo deck -- Elio Farina
+% pdflatex main  (twice, for the frame counter)
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[english]{babel}
+\usepackage{amsmath}
+\usepackage{xcolor}
+
+\usepackage{drqtstyle}
+\usepackage{ibaplot}                 % real IBAcademy Plot framework (pdfLaTeX port)
+\usetikzlibrary{overlay-beamer-styles}
+\hypersetup{colorlinks=true,urlcolor=drqtaccent,linkcolor=drqtaccent}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \SECTION{Fractions of a Quantity\\[2pt]\normalsize\textcolor{drqtaccent}{DRQT — rapid review}}
+\end{frame}
+
+% question -> answer -> method, height pinned by overlayarea
+\begin{frame}{Find a unit fraction of a number}
+  \begin{overlayarea}{\textwidth}{.62\textheight}
+    \begin{drqt}{1 of 3}
+      What is \hl{$\tfrac{1}{4}$ of $20$}?\quad\onslide<1>{\clickcue}
+    \end{drqt}
+
+    \reveal{\textbf{Answer.}\quad $\dfrac{1}{4}\text{ of }20 = 20 \div 4 = \hl{5}$}
+
+    \reveal[3-]{%
+      \medskip
+      \chip{Method}\; one quarter means \emph{split into 4 equal parts} and take one part.}
+  \end{overlayarea}
+\end{frame}
+
+% one line per click
+\begin{frame}{Build it up: a non-unit fraction}
+  \begin{drqt}{2 of 3}
+    What is \hl{$\tfrac{2}{5}$ of $35$}?
+  \end{drqt}
+  \medskip
+  \begin{overlayarea}{\textwidth}{.42\textheight}
+    \onslide<2->{Step 1.\quad Split into $5$ equal parts:\qquad $35 \div 5 = \hl{7}$\par\medskip}
+    \onslide<3->{Step 2.\quad Take $2$ of those parts:\qquad $2 \times 7 = \hl{14}$\par\medskip}
+    \onslide<4->{\chip{So}\; $\dfrac{2}{5}\text{ of }35 = \hl{14}$.}
+  \end{overlayarea}
+\end{frame}
+
+% fixed-column table: \onslide reserves the answer space, so revealing
+% an answer never shifts the question — the layout is frozen from slide 1.
+\begin{frame}{Quick-fire check}
+  \begin{drqt}{3 of 3}
+    Say each answer aloud, then reveal it.
+  \end{drqt}
+  \medskip
+  \centering\large
+  \renewcommand{\arraystretch}{1.5}%
+  \begin{tabular}{@{}p{3.0cm}p{1.6cm}@{}}
+    $\tfrac{1}{3}$ of $18 ={}$   & \leavevmode\onslide<2->{\hl{$6$}}  \\
+    $\tfrac{3}{10}$ of $40 ={}$  & \leavevmode\onslide<3->{\hl{$12$}} \\
+    $\tfrac{2}{5}$ of $35 ={}$   & \leavevmode\onslide<4->{\hl{$14$}} \\
+  \end{tabular}
+\end{frame}
+
+% A real IBAcademy economics figure, drawn with the actual Plot framework
+% (ibaplot.sty) and built up one AD level per click via visible on=<>.
+\begin{frame}{A real production figure — my IBA Plot framework}
+  \begin{drqt}{eco}
+    Keynesian AD–AS: each rise in \hl{demand} lifts the equilibrium toward potential output.
+  \end{drqt}
+  \centering
+  \vspace{-2mm}
+  \begin{Plot}{
+      width={4.4cm},        height={4.4cm},
+      x_start={0},          x_end={9},
+      y_start={0},          y_end={9},
+      x_name={$y$},         y_endlabel={Average price level},
+  }
+    \printxyaxis
+    \hboundingbox{Xm}
+    %
+    \coordinate (ASa)  at (0,2);
+    \coordinate (B1)   at (3,2);
+    \coordinate (B2)   at (5.8,3.4);
+    \coordinate (ASb)  at (B2|-Ye);
+    \coordinate (AD1a) at (0,3.4);
+    \coordinate (AD1b) at (6.5,0.4);
+    \def\KEYshift{1.25}
+    \coordinate (AD2a) at ([shift={(0,\KEYshift)}]AD1a);
+    \coordinate (AD2b) at ([shift={(0,\KEYshift)}]AD1b);
+    \coordinate (AD3a) at ([shift={(0,2*\KEYshift)}]AD1a);
+    \coordinate (AD3b) at ([shift={(0,2*\KEYshift)}]AD1b);
+    \coordinate (sa1) at ($(AD1b)!0.18!(AD1a)$);
+    \coordinate (sa2) at ($(AD1b)!0.80!(AD1a)$);
+    \coordinate (sa3) at ($(AD2b)!0.18!(AD2a)$);
+    \coordinate (sa4) at ($(AD2b)!0.80!(AD2a)$);
+    %
+    \path[name path=ASp]  (ASa) -- (B1) to[out=0,in=270] (B2) -- (ASb);
+    \path[name path=AD1p] (AD1a) -- (AD1b);
+    \path[name path=AD2p] (AD2a) -- (AD2b);
+    \path[name path=AD3p] (AD3a) -- (AD3b);
+    \path[name intersections={of=ASp and AD1p, by=y1}];
+    \path[name intersections={of=ASp and AD2p, by=y2}];
+    \path[name intersections={of=ASp and AD3p, by=y3}];
+    %
+    \begin{Curves*}
+        \draw[FAD,Fs,visible on=<1->]  (AD1a) -- (AD1b);
+        \draw[FADb,Fs,visible on=<2->] (AD2a) -- (AD2b);
+        \draw[FADc,Fs,visible on=<3->] (AD3a) -- (AD3b);
+        \draw[FAS,Fs]  (ASa) -- (B1) to[out=0,in=270] (B2) -- (ASb);
+    \end{Curves*}
+    %
+    \node[label,below right,inner sep=0pt,xshift=2pt] at (ASb) {$\EconAS$};
+    \node[label,right,inner sep=0pt,xshift=2pt,visible on=<1->] at (AD1b) {$\EconAD_1$};
+    \node[label,right,inner sep=0pt,xshift=2pt,visible on=<2->] at (AD2b) {$\EconAD_2$};
+    \node[label,right,inner sep=0pt,xshift=2pt,visible on=<3->] at (AD3b) {$\EconAD_3$};
+    %
+    \begin{scope}[visible on=<1->] \xtickAt{y1/$y_1$} \DashFrom*{x}{y1} \end{scope}
+    \begin{scope}[visible on=<2->]
+        \xtickAt{y2/$y_2$} \DashFrom*{x}{y2}
+        \draw[direction,->] (sa1) --++ (90:0.8);
+        \draw[direction,->] (sa2) --++ (90:0.8);
+    \end{scope}
+    \begin{scope}[visible on=<3->]
+        \xtickAt{y3/$y_3$} \DashFrom*{x}{y3}
+        \draw[direction,->] (sa3) --++ (90:0.8);
+        \draw[direction,->] (sa4) --++ (90:0.8);
+    \end{scope}
+    %
+    \draw[dimension,|<->|,visible on=<3->] ([yshift=-18pt]y1|-OXY) coordinate (Yd) -- (Yd-|y3)
+        node[label,midway,below] {Deflationary gap};
+  \end{Plot}
+\end{frame}
+
+\begin{frame}[plain]
+  \SECTION{Spec $\rightarrow$ code $\rightarrow$ deck\\[2pt]\normalsize\textcolor{drqtaccent}{precise, consistent, repeatable}}
+\end{frame}
+
+% closing: published work where the class and content are mine
+\begin{frame}{Selected work — where the class and content are mine}
+  \large
+  \begin{itemize}\setlength\itemsep{1em}
+    \item \textbf{Global Lighting Directory} — LaTeX class \& full layout \\
+      {\normalsize\href{https://issuu.com/led-professional/docs/glddraft?fr=xKAEwAT3_NTU1}{issuu.com/led-professional — GLD}}
+    \item \textbf{IB Academy — Study Guides} — the system this demo's \texttt{Plot} framework is drawn from \\
+      {\normalsize\href{https://ib-academy.nl/sgs}{ib-academy.nl/sgs}}
+    \item \textbf{My LaTeX credo} \\
+      {\normalsize\href{https://latex.guru/credo/}{latex.guru/credo}}
+  \end{itemize}
+\end{frame}
+
+\end{document}

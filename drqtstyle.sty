@@ -1,0 +1,60 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{drqtstyle}[2026/06/23 v1.0 DRQT demo style]
+
+% palette
+\definecolor{drqtink}{RGB}{28,40,64}
+\definecolor{drqtaccent}{RGB}{0,112,168}
+\definecolor{drqtwarm}{RGB}{214,93,46}
+\definecolor{drqtsoft}{RGB}{236,242,248}
+
+% chrome
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+
+\setbeamercolor{structure}{fg=drqtaccent}
+\setbeamercolor{frametitle}{fg=white,bg=drqtink}
+\setbeamercolor{footchip}{fg=white,bg=drqtaccent}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{itemize item}{\textcolor{drqtaccent}{\textbullet}}
+
+% frame title bar
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,sep=8pt]{frametitle}%
+    \strut\insertframetitle\strut
+  \end{beamercolorbox}%
+}
+
+% footer
+\setbeamertemplate{footline}{%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=.4cm,rightskip=.4cm]{footchip}%
+      \footnotesize\strut EMP~$\cdot$~DRQT demo\hfill\insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+}
+
+% inline highlight
+\newcommand{\hl}[1]{\textcolor{drqtaccent}{\textbf{#1}}}
+
+% keyword chip
+\newcommand{\chip}[1]{{\setlength{\fboxsep}{3pt}\colorbox{drqtsoft}{\textcolor{drqtink}{\strut#1}}}}
+
+% click-to-reveal cue
+\newcommand{\clickcue}{\textcolor{drqtwarm}{\footnotesize[click]}}
+
+% staged reveal: \reveal{..} from click 2, \reveal[<3->]{..} from click 3
+\newcommand{\reveal}[2][2-]{\onslide<#1>{#2}}
+
+% section divider
+\newcommand{\SECTION}[1]{%
+  \begin{center}\vfill
+    {\Large\bfseries\textcolor{drqtink}{#1}}\par
+  \vfill\end{center}}
+
+% rapid-review card
+\newenvironment{drqt}[1]
+  {\begin{block}{\normalfont\textsc{Rapid review}\hfill\footnotesize#1}\medskip}
+  {\medskip\end{block}}
